@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TagLens · 海量信息的 Yes/No 决策引擎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:#f5f0e8;--cream2:#ede8dc;--ink:#1a1612;--coral:#ff5c35;
+  --yellow:#f5c842;--blue:#3557ff;--green:#22c55e;--muted:#8a7f72;
+  --border:rgba(26,22,18,.1);--white:#fffdf8;--radius:14px;
+  --fs:'Noto Sans SC',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--cream);color:var(--ink);font-family:var(--fs);font-weight:300;line-height:1.7;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--cream)}::-webkit-scrollbar-thumb{background:var(--coral);border-radius:3px}
+
+nav{display:flex;align-items:center;justify-content:center;padding:24px 48px;position:sticky;top:0;z-index:200;background:transparent;}
+.nav-pill{display:flex;align-items:center;background:var(--white);border:1.5px solid var(--border);border-radius:60px;padding:6px 8px;box-shadow:0 2px 24px rgba(0,0,0,.06);}
+.nav-logo{font-weight:900;font-size:15px;padding:6px 18px;margin-right:4px;letter-spacing:-.3px;}
+.nav-logo span{color:var(--coral)}
+.nav-link{padding:8px 20px;border-radius:40px;font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;transition:all .2s;white-space:nowrap;}
+.nav-link:hover{color:var(--ink)}.nav-link.active{background:var(--ink);color:var(--white)}
+.nav-icon{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);text-decoration:none;font-size:16px;transition:all .2s;margin-left:4px;}
+.nav-icon:hover{background:var(--ink);color:var(--white);border-color:var(--ink)}
+
+.hero{display:grid;grid-template-columns:1fr 420px;gap:40px;align-items:center;padding:60px 72px 80px;min-height:88vh;}
+.hero-left{animation:fadeUp .7s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--white);border:1.5px solid var(--border);border-radius:40px;padding:6px 16px;margin-bottom:32px;font-size:12px;font-weight:500;color:var(--muted);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--coral);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.hero h1{font-weight:900;font-size:clamp(44px,5.2vw,68px);line-height:1.05;letter-spacing:-2px;margin-bottom:20px;}
+.hl-coral{display:inline;background:var(--coral);color:var(--white);padding:0 10px 3px;border-radius:6px;}
+.hl-yellow{display:inline;background:var(--yellow);color:var(--ink);padding:0 10px 3px;border-radius:6px;}
+.hl-blue{display:inline;background:var(--blue);color:var(--white);padding:0 10px 3px;border-radius:6px;}
+.hero-sub{font-size:17px;color:var(--muted);max-width:500px;margin-bottom:24px;font-weight:400;line-height:1.7;}
+.hero-values{display:flex;flex-direction:column;gap:9px;margin-bottom:32px;}
+.hv-item{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--muted);}
+.hv-dot{width:18px;height:18px;border-radius:50%;background:var(--coral);color:var(--white);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:3px;}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn-primary{display:inline-flex;align-items:center;gap:8px;padding:14px 32px;background:var(--ink);color:var(--white);border-radius:60px;font-weight:700;font-size:14px;border:none;cursor:pointer;text-decoration:none;transition:all .2s;}
+.btn-primary:hover{background:var(--coral);transform:translateY(-2px)}
+.btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:13px 28px;border:1.5px solid var(--border);border-radius:60px;font-weight:700;font-size:14px;background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;transition:all .2s;}
+.btn-ghost:hover{border-color:var(--ink)}
+
+.hero-right{animation:fadeUp .7s .15s ease both;position:relative}
+.hero-card{background:var(--white);border-radius:28px;border:1.5px solid var(--border);overflow:hidden;box-shadow:6px 8px 0 var(--ink);}
+.hero-card-visual{background:linear-gradient(135deg,#fde8d8,#fef3cd);height:230px;display:flex;align-items:center;justify-content:center;border-bottom:1.5px solid var(--border);padding:20px;}
+.yesno-demo{display:flex;flex-direction:column;gap:7px;width:100%;}
+.yesno-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.85);border-radius:8px;padding:8px 12px;font-size:11px;}
+.yesno-text{flex:1;color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.yb{padding:2px 10px;border-radius:20px;font-size:10px;font-weight:700;flex-shrink:0;}
+.yb-yes{background:#fff0ec;color:#c0392b;}.yb-no{background:#f0f4ff;color:#1a3faa;}.yb-r{background:#fffbe6;color:#b45309;}
+.hero-card-body{padding:20px 24px}
+.hero-card-title{font-weight:900;font-size:16px;margin-bottom:4px}
+.hero-card-sub{font-size:12px;color:var(--muted)}
+.floating-tag{position:absolute;background:var(--white);border:1.5px solid var(--border);border-radius:40px;padding:6px 14px;font-size:12px;font-weight:700;box-shadow:2px 3px 0 var(--ink);animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.ft1{top:-16px;right:30px;background:var(--coral);color:var(--white);border-color:var(--coral);animation-delay:.3s}
+.ft2{top:60px;left:-20px;animation-delay:.8s}
+.ft3{bottom:40px;right:-16px;background:var(--yellow);border-color:var(--yellow);animation-delay:1.2s}
+
+.stats{display:flex;border-top:1.5px solid var(--border);border-bottom:1.5px solid var(--border);background:var(--white);}
+.stat{flex:1;padding:28px 40px;border-right:1.5px solid var(--border);}
+.stat:last-child{border-right:none}
+.stat-num{font-weight:900;font-size:36px;line-height:1;margin-bottom:4px;letter-spacing:-1px}
+.stat-label{font-size:12px;color:var(--muted);font-weight:500}
+
+.value-section{padding:88px 72px;background:var(--ink);}
+.value-section .section-tag{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.15);color:rgba(255,255,255,.5)}
+.value-section .section-h{color:var(--white)}
+.value-section .section-sub{color:rgba(255,255,255,.5)}
+.value-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.value-card{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:var(--radius);padding:32px 28px;transition:all .2s;}
+.value-card:hover{background:rgba(255,255,255,.09);transform:translateY(-3px)}
+.value-card-icon{font-size:30px;margin-bottom:14px;}
+.value-card h3{font-weight:700;font-size:16px;color:var(--white);margin-bottom:10px;}
+.value-card p{font-size:13px;color:rgba(255,255,255,.5);line-height:1.7;}
+.value-kw{display:inline-block;background:rgba(255,92,53,.25);color:var(--coral);border-radius:4px;padding:1px 8px;font-size:10px;font-weight:700;margin-top:12px;}
+
+.section{padding:88px 72px}
+.section-tag{display:inline-block;background:var(--cream2);border:1.5px solid var(--border);border-radius:40px;padding:4px 16px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:20px;}
+.section-h{font-weight:900;font-size:clamp(32px,3.5vw,52px);letter-spacing:-1.5px;line-height:1.1;margin-bottom:16px;}
+.section-sub{font-size:16px;color:var(--muted);max-width:520px;margin-bottom:52px;font-weight:400}
+
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.step-card{background:var(--white);border-radius:var(--radius);border:1.5px solid var(--border);padding:32px 26px;transition:transform .2s;position:relative;}
+.step-card:hover{transform:translateY(-4px)}
+.step-num{font-weight:900;font-size:48px;line-height:1;color:var(--cream2);-webkit-text-stroke:2px var(--border);margin-bottom:16px;}
+.step-card h3{font-weight:700;font-size:15px;margin-bottom:8px}
+.step-card p{font-size:12px;color:var(--muted);line-height:1.7}
+.step-new{position:absolute;top:12px;right:12px;background:var(--coral);color:var(--white);font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;}
+
+.cases-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.case-card{background:var(--white);border-radius:var(--radius);border:1.5px solid var(--border);padding:30px;transition:all .2s;position:relative;overflow:hidden;}
+.case-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--coral);transform:scaleX(0);transform-origin:left;transition:transform .3s;}
+.case-card:hover::before{transform:scaleX(1)}.case-card:hover{transform:translateY(-3px)}
+.case-icon{width:44px;height:44px;border-radius:12px;background:var(--cream);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px;}
+.case-card h3{font-weight:700;font-size:16px;margin-bottom:8px}
+.case-card p{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:14px}
+.case-tags{display:flex;flex-wrap:wrap;gap:6px}
+.case-tag{padding:3px 12px;background:var(--cream);border:1px solid var(--border);border-radius:20px;font-size:11px;font-weight:700;color:var(--muted);}
+
+.demo-outer{background:var(--ink);padding:88px 72px}
+.demo-outer .section-tag{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.15);color:rgba(255,255,255,.5)}
+.demo-outer .section-h{color:var(--white)}.demo-outer .section-sub{color:rgba(255,255,255,.5)}
+.demo-wrap{background:var(--white);border-radius:20px;overflow:hidden;}
+.demo-bar{padding:14px 22px;background:var(--cream2);border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:8px;}
+.demo-dot{width:12px;height:12px;border-radius:50%}
+.demo-url{margin-left:12px;background:var(--white);border-radius:40px;padding:4px 16px;font-size:12px;color:var(--muted);font-family:monospace;border:1px solid var(--border);}
+.demo-body{padding:36px 40px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+
+.field{margin-bottom:20px}
+.field-label{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+input[type=text],input[type=password],textarea{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:var(--fs);font-size:13px;background:var(--cream);color:var(--ink);transition:border-color .2s;outline:none;}
+input:focus,textarea:focus{border-color:var(--coral)}
+textarea{resize:vertical;min-height:90px}
+
+.tag-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.tag-row{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center}
+.btn-del{width:32px;height:34px;border:1.5px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;}
+.btn-del:hover{border-color:var(--coral);color:var(--coral)}
+.btn-add-tag{width:100%;padding:9px;border:1.5px dashed var(--border);border-radius:10px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;font-family:var(--fs);}
+.btn-add-tag:hover{border-color:var(--coral);color:var(--coral)}
+
+.mode-tabs{display:flex;gap:4px;margin-bottom:12px;background:var(--cream2);border-radius:40px;padding:4px;width:fit-content;}
+.mode-tab{padding:6px 16px;border-radius:40px;font-size:12px;font-weight:700;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;font-family:var(--fs);}
+.mode-tab.active{background:var(--white);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+
+.suggest-section{background:linear-gradient(135deg,#fff8f0,#fffde8);border:1.5px solid rgba(245,200,66,.4);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;display:none;}
+.suggest-section.show{display:block}
+.suggest-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--coral);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.suggest-chips{display:flex;flex-wrap:wrap;gap:6px}
+.suggest-chip{padding:5px 12px;background:var(--white);border:1.5px solid rgba(245,200,66,.5);border-radius:40px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink);transition:all .2s;}
+.suggest-chip:hover{background:var(--coral);color:var(--white);border-color:var(--coral)}
+.suggest-chip.added{background:var(--coral);color:var(--white);border-color:var(--coral);opacity:.6;cursor:default;}
+
+.academic-box{background:linear-gradient(135deg,#f0f4ff,#e8f0ff);border:1.5px solid rgba(53,87,255,.2);border-radius:var(--radius);padding:14px 16px;margin-top:10px;display:none;}
+.academic-box.show{display:block}
+.academic-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin-bottom:8px;}
+.academic-chips{display:flex;flex-wrap:wrap;gap:6px}
+.academic-chip{padding:4px 10px;background:var(--white);border:1.5px solid rgba(53,87,255,.3);border-radius:20px;font-size:11px;font-weight:600;color:var(--blue);cursor:pointer;transition:all .2s;}
+.academic-chip:hover{background:var(--blue);color:var(--white)}
+
+.intent-wrap{display:flex;gap:8px;margin-bottom:16px;}
+.intent-wrap input{flex:1}
+.btn-suggest{padding:10px 18px;background:var(--yellow);border:1.5px solid rgba(0,0,0,.1);border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:var(--fs);color:var(--ink);transition:all .2s;flex-shrink:0;}
+.btn-suggest:hover{background:var(--coral);color:var(--white)}
+.btn-suggest:disabled{opacity:.5;cursor:not-allowed}
+
+.btn-run{width:100%;padding:15px;background:var(--coral);color:var(--white);border:none;border-radius:10px;font-family:var(--fs);font-weight:700;font-size:14px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px;}
+.btn-run:hover:not(:disabled){background:#e04020;transform:translateY(-1px)}
+.btn-run:disabled{opacity:.5;cursor:not-allowed}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:none}
+.btn-run.loading .spinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.err-box{padding:12px 16px;background:#fff0ee;color:#c0392b;border-radius:10px;font-size:13px;margin-bottom:16px;display:none;border:1px solid rgba(192,57,43,.2);}
+.results-panel{display:none}.results-panel.show{display:block}
+.results-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.results-title{font-weight:700;font-size:14px}
+.export-btns{display:flex;gap:6px;}
+.btn-export{padding:6px 14px;border:1.5px solid var(--border);border-radius:40px;font-size:11px;font-weight:700;background:transparent;color:var(--muted);cursor:pointer;font-family:var(--fs);transition:all .2s;}
+.btn-export:hover{border-color:var(--ink);color:var(--ink)}
+.summary-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.sc{padding:4px 12px;border-radius:40px;font-size:11px;font-weight:700;border:1.5px solid;}
+.sc-yes{background:#fff0ec;color:#c0392b;border-color:rgba(192,57,43,.2);}
+.sc-no{background:#f0f4ff;color:#1a3faa;border-color:rgba(26,63,170,.2);}
+.sc-review{background:#fffbe6;color:#b45309;border-color:rgba(180,83,9,.2);}
+.result-item{border:1.5px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;animation:fadeUp .3s ease both;}
+.ri-head{padding:10px 16px;background:var(--cream);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);}
+.ri-idx{width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--white);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ri-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+.ri-body{padding:12px 16px;display:flex;flex-direction:column;gap:7px}
+.ri-tag-row{display:flex;align-items:center;gap:8px}
+.ri-name{font-size:11px;font-weight:700;width:80px;flex-shrink:0;color:var(--muted)}
+.badge{padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;flex-shrink:0}
+.b-yes{background:#fff0ec;color:#c0392b}.b-no{background:#f0f4ff;color:#1a3faa}.b-review{background:#fffbe6;color:#b45309}
+.conf-wrap{flex:1;display:flex;align-items:center;gap:6px}
+.conf-bar{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.conf-fill{height:100%;border-radius:2px;transition:width .5s}
+.conf-pct{font-size:10px;color:var(--muted);min-width:28px;text-align:right;font-weight:700}
+.ri-reason{font-size:11px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+footer{padding:40px 72px;border-top:1.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--white);}
+.footer-logo{font-weight:900;font-size:18px}.footer-logo span{color:var(--coral)}
+footer p{font-size:12px;color:var(--muted)}
+.footer-links{display:flex;gap:20px;}
+.footer-link{font-size:12px;color:var(--muted);text-decoration:none;transition:color .2s;}
+.footer-link:hover{color:var(--coral)}
+
+@media(max-width:900px){
+  nav{padding:16px 20px}.nav-pill{flex-wrap:nowrap;overflow-x:auto}
+  .hero{grid-template-columns:1fr;padding:48px 24px 60px;min-height:auto}.hero-right{display:none}
+  .stats{flex-direction:column}.stat{border-right:none;border-bottom:1.5px solid var(--border)}
+  .section,.demo-outer,.value-section{padding:60px 24px}
+  .steps-grid{grid-template-columns:1fr 1fr}.cases-grid{grid-template-columns:1fr}
+  .value-grid{grid-template-columns:1fr}.demo-body{grid-template-columns:1fr}
+  footer{flex-direction:column;gap:12px;text-align:center;padding:32px 24px}
+}
+@media(max-width:600px){.steps-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-pill">
+    <div class="nav-logo">Tag<span>Lens</span></div>
+    <a href="#" class="nav-link active">首页</a>
+    <a href="#value" class="nav-link">产品价值</a>
+    <a href="#how" class="nav-link">工作原理</a>
+    <a href="#demo" class="nav-link">在线体验</a>
+    <a href="#cases" class="nav-link">应用场景</a>
+    <a href="#demo" class="nav-icon" title="开始使用">→</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-badge"><span class="live-dot"></span>AI 语义决策引擎 · 开放体验</div>
+    <h1>海量信息，<br><span class="hl-coral">一键 Yes/No</span><br>结构化输出</h1>
+    <p class="hero-sub">TagLens 帮你从大量非结构化文本中快速做出"是/否"判断，规范分析框架，AI 主动联想维度，联动学术数据库辅助决策。</p>
+    <div class="hero-values">
+      <div class="hv-item"><div class="hv-dot">✓</div><span>效率提升：100条数据的人工标注，AI 几秒完成</span></div>
+      <div class="hv-item"><div class="hv-dot">✓</div><span>结构规范：强制输出 Yes/No + 置信度 + 依据，告别模糊判断</span></div>
+      <div class="hv-item"><div class="hv-dot">✓</div><span>维度联想：AI 根据意图主动推荐分析角度，不怕漏掉关键维度</span></div>
+      <div class="hv-item"><div class="hv-dot">✓</div><span>学术联动：自动推荐相关理论框架，让分析更有深度</span></div>
+    </div>
+    <div class="hero-cta">
+      <a href="#demo" class="btn-primary">▶ 立即体验</a>
+      <a href="#value" class="btn-ghost">了解产品价值</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="floating-tag ft1">远程办公 ✓</div>
+    <div class="floating-tag ft2">竞品分析</div>
+    <div class="floating-tag ft3">应届友好 ✓</div>
+    <div class="hero-card">
+      <div class="hero-card-visual">
+        <div class="yesno-demo">
+          <div class="yesno-row"><div class="yesno-text">Notion — 全能工作空间，知识工作者...</div><div class="yb yb-yes">高端定位 ✓</div></div>
+          <div class="yesno-row"><div class="yesno-text">Airtable — 低代码业务系统，运营团队...</div><div class="yb yb-no">非个人向 ✗</div></div>
+          <div class="yesno-row"><div class="yesno-text">Obsidian — 本地优先，重度个人用户...</div><div class="yb yb-r">待复核 ?</div></div>
+          <div class="yesno-row"><div class="yesno-text">飞书文档 — 企业协作，字节跳动...</div><div class="yb yb-yes">企业向 ✓</div></div>
+        </div>
+      </div>
+      <div class="hero-card-body">
+        <div class="hero-card-title">TagLens · Yes/No 决策引擎</div>
+        <div class="hero-card-sub">输入文本 → 定义维度 → 批量结构化输出</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num">∞</div><div class="stat-label">可自定义标签维度</div></div>
+  <div class="stat"><div class="stat-num">0行</div><div class="stat-label">需要编写的代码</div></div>
+  <div class="stat"><div class="stat-num">AI联想</div><div class="stat-label">自动推荐分析维度</div></div>
+  <div class="stat"><div class="stat-num">学术联动</div><div class="stat-label">理论框架辅助判断</div></div>
+</div>
+
+<section class="value-section" id="value">
+  <div class="section-tag">产品价值</div>
+  <h2 class="section-h">为什么选择 <span style="color:var(--coral)">TagLens</span></h2>
+  <p class="section-sub" style="margin-bottom:48px">不只是打标签——是帮你把模糊的信息判断变成可复用、可追溯的结构化决策。</p>
+  <div class="value-grid">
+    <div class="value-card">
+      <div class="value-card-icon">⚡</div>
+      <h3>大幅提升效率</h3>
+      <p>人工逐条阅读判断100条数据需要数小时，TagLens 批量处理只需几秒。把时间还给真正需要人类判断的工作。</p>
+      <div class="value-kw">效率 × 100</div>
+    </div>
+    <div class="value-card">
+      <div class="value-card-icon">📐</div>
+      <h3>规范结构化表达</h3>
+      <p>每条结果强制输出：是/否判断 + 置信度百分比 + 12字判断依据。告别"感觉上是"的模糊结论，让分析可被审查、可被复现。</p>
+      <div class="value-kw">Yes / No / 待复核</div>
+    </div>
+    <div class="value-card">
+      <div class="value-card-icon">🧠</div>
+      <h3>AI 主动联想维度</h3>
+      <p>你只需描述分析意图，AI 自动推荐8-12个有价值的标签维度，覆盖功能、用户、商业、体验等多个角度，不怕漏掉关键视角。</p>
+      <div class="value-kw">意图驱动</div>
+    </div>
+    <div class="value-card">
+      <div class="value-card-icon">📚</div>
+      <h3>学术数据库联动</h3>
+      <p>AI 自动推荐相关理论框架和学术研究方向（如颠覆性创新理论、用户旅程地图），让你的分析有理论支撑，适合研究和汇报场景。</p>
+      <div class="value-kw">理论支撑</div>
+    </div>
+    <div class="value-card">
+      <div class="value-card-icon">🔍</div>
+      <h3>置信度预警机制</h3>
+      <p>低置信度结果自动标记"待复核"，高亮提示人工介入。人机协作，把精力集中在真正模糊的边界案例上。</p>
+      <div class="value-kw">人机协作</div>
+    </div>
+    <div class="value-card">
+      <div class="value-card-icon">🚀</div>
+      <h3>零代码即开即用</h3>
+      <p>纯浏览器运行，无需安装任何软件。输入 Claude API Key 即可使用，支持导出 JSON，可直接接入下游数据流程。</p>
+      <div class="value-kw">零门槛</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="section-tag">工作原理</div>
+  <h2 class="section-h">四步完成<br><span class="hl-yellow">任意语义识别</span></h2>
+  <p class="section-sub">不训练模型，不写规则，只需告诉 TagLens 你的判断标准——它还会主动帮你想更多。</p>
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-num">01</div>
+      <h3>描述分析意图</h3>
+      <p>用一句话说清楚你想分析什么，TagLens 自动联想出有价值的标签维度，并推荐相关学术理论框架。</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">02</div>
+      <h3>选择标签维度</h3>
+      <p>从 AI 联想结果中点击添加，或手动自定义。每个标签只需填写名称和判断标准，15字以内即可。</p>
+      <div class="step-new">NEW</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">03</div>
+      <h3>输入待分析文本</h3>
+      <p>粘贴单条文本、批量逐行输入，或加载内置示例。支持招聘数据、访谈原文、用户评论等任意来源。</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">04</div>
+      <h3>获取结构化结果</h3>
+      <p>每条数据输出 Yes/No + 置信度 + 判断依据。低置信度自动标红，支持导出 JSON 或 CSV。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="cases" style="background:var(--white);padding-top:60px">
+  <div class="section-tag">应用场景</div>
+  <h2 class="section-h">任何行业<br>任何文本</h2>
+  <p class="section-sub">只要是人类语言，TagLens 就能按你的逻辑理解和标注。</p>
+  <div class="cases-grid">
+    <div class="case-card">
+      <div class="case-icon">🏆</div>
+      <h3>竞品调研分析（产品经理）</h3>
+      <p>收集竞品官网、App Store 描述、新闻稿等文本，自动识别产品定位、目标用户、核心功能侧重、价格策略，快速生成竞品对比矩阵。AI 联动波特五力、颠覆性创新等理论框架。</p>
+      <div class="case-tags">
+        <span class="case-tag">产品定位</span><span class="case-tag">目标用户</span>
+        <span class="case-tag">功能侧重</span><span class="case-tag">定价策略</span><span class="case-tag">差异化卖点</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">📋</div>
+      <h3>招聘数据清洗（数据团队）</h3>
+      <p>智联/Boss 等平台岗位描述字段标准不统一，TagLens 自动识别工作方式、出差要求、应届生友好度等维度，大批量处理毫无压力，结果直接导出接入分析流程。</p>
+      <div class="case-tags">
+        <span class="case-tag">远程办公</span><span class="case-tag">出差频率</span>
+        <span class="case-tag">驻场要求</span><span class="case-tag">应届友好</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">🎤</div>
+      <h3>用研访谈分析（研究员）</h3>
+      <p>对数十份访谈原文按研究框架自动分类，识别用户痛点、需求强度、态度倾向。AI 联动用户旅程地图、Jobs-to-be-Done 等学术框架，快速筛选目标用户群。</p>
+      <div class="case-tags">
+        <span class="case-tag">价格敏感</span><span class="case-tag">流失风险</span>
+        <span class="case-tag">功能诉求</span><span class="case-tag">品牌忠诚</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">💬</div>
+      <h3>用户评论打标（运营团队）</h3>
+      <p>电商评论、App Store 反馈、客服对话，按问题类型自动分类，识别高价值投诉和正面口碑。联动网络信息补充行业背景，辅助判断刷单、竞品攻击等异常评论。</p>
+      <div class="case-tags">
+        <span class="case-tag">质量问题</span><span class="case-tag">物流差评</span>
+        <span class="case-tag">复购意向</span><span class="case-tag">刷单嫌疑</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="demo-outer" id="demo">
+  <div class="section-tag">在线体验</div>
+  <h2 class="section-h">现在就<span style="color:var(--coral)">试一试</span></h2>
+  <p class="section-sub">输入你的 Claude API Key，描述分析意图，TagLens 自动联想标签维度并推荐学术参考。</p>
+  <div class="demo-wrap">
+    <div class="demo-bar">
+      <div class="demo-dot" style="background:#ff5f57"></div>
+      <div class="demo-dot" style="background:#febc2e"></div>
+      <div class="demo-dot" style="background:#28c840"></div>
+      <div class="demo-url">taglens.demo · Yes/No 决策引擎</div>
+    </div>
+    <div class="demo-body">
+      <div>
+        <div class="field">
+          <label class="field-label">Claude API Key</label>
+          <input type="password" id="api-key" placeholder="sk-ant-api03-..." style="font-family:monospace;font-size:12px">
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">仅在你的浏览器本地使用，不上传任何服务器</div>
+        </div>
+        <div class="field">
+          <label class="field-label">分析意图（描述你想做什么）</label>
+          <div class="intent-wrap">
+            <input type="text" id="intent" placeholder="例如：竞品定位分析、用研痛点识别、招聘数据清洗...">
+            <button class="btn-suggest" id="suggest-btn" onclick="getSuggestions()">✦ AI联想</button>
+          </div>
+        </div>
+        <div class="suggest-section" id="suggest-box">
+          <div class="suggest-title">✦ AI 联想的标签维度 <span style="font-weight:300;font-style:italic;text-transform:none;letter-spacing:0">点击添加</span></div>
+          <div class="suggest-chips" id="suggest-chips"></div>
+          <div class="academic-box" id="academic-box">
+            <div class="academic-title">📚 相关学术 / 理论框架参考</div>
+            <div class="academic-chips" id="academic-chips"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">标签定义</label>
+          <div class="tag-rows" id="tag-list"></div>
+          <button class="btn-add-tag" onclick="addTag()">+ 添加标签</button>
+        </div>
+        <div class="field">
+          <label class="field-label">输入数据</label>
+          <div class="mode-tabs">
+            <button class="mode-tab active" onclick="setMode('single',this)">单条文本</button>
+            <button class="mode-tab" onclick="setMode('batch',this)">批量（每行一条）</button>
+            <button class="mode-tab" onclick="loadDemo(this)">加载示例</button>
+          </div>
+          <textarea id="data-input" placeholder="粘贴需要分析的文本..."></textarea>
+        </div>
+        <div class="err-box" id="err-box"></div>
+        <button class="btn-run" id="run-btn" onclick="runAnalysis()">
+          <div class="spinner"></div>
+          <span class="btn-txt">开始识别标签</span>
+        </button>
+      </div>
+      <div>
+        <div style="height:40px;display:flex;align-items:center;margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--muted)" id="results-hint">← 填写左侧配置后点击识别</div>
+        </div>
+        <div class="results-panel" id="results-panel">
+          <div class="results-hdr">
+            <div class="results-title" id="results-title">识别结果</div>
+            <div class="export-btns">
+              <button class="btn-export" onclick="exportResults('json')">导出 JSON</button>
+              <button class="btn-export" onclick="exportResults('csv')">导出 CSV</button>
+            </div>
+          </div>
+          <div class="summary-bar" id="summary-bar"></div>
+          <div id="results-body"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Tag<span>Lens</span></div>
+  <p>海量信息的 Yes/No 决策引擎 · 由 Claude API 驱动</p>
+  <div class="footer-links">
+    <a href="https://github.com" class="footer-link">GitHub</a>
+    <a href="https://console.anthropic.com" class="footer-link">获取 API Key</a>
+    <a href="#demo" class="footer-link">立即体验</a>
+  </div>
+</footer>
+
+<script>
+let tags = [
+  {name:'产品定位', desc:'产品面向的市场定位和层级，如高端/中端/大众'},
+  {name:'核心功能', desc:'产品最主要强调的功能或能力卖点'},
+  {name:'目标用户', desc:'明确提及或暗示的目标用户群体'},
+];
+let mode = 'single';
+let lastResults = [];
+
+function renderTags(){
+  const el = document.getElementById('tag-list');
+  el.innerHTML = '';
+  tags.forEach((t,i)=>{
+    const row = document.createElement('div');
+    row.className = 'tag-row';
+    row.innerHTML = `
+      <input type="text" value="${t.name}" placeholder="标签名" oninput="tags[${i}].name=this.value" style="font-size:12px">
+      <input type="text" value="${t.desc}" placeholder="判断标准描述" oninput="tags[${i}].desc=this.value" style="font-size:12px">
+      <button class="btn-del" onclick="removeTag(${i})">×</button>`;
+    el.appendChild(row);
+  });
+}
+function addTag(name='',desc=''){tags.push({name,desc});renderTags();}
+function removeTag(i){tags.splice(i,1);renderTags();}
+
+function setMode(m,btn){
+  mode=m;
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('data-input').placeholder = m==='batch'
+    ? '每行一条，例如：\nNotion — 全能工作空间...\nSlack — 企业即时通讯...'
+    : '粘贴需要分析的文本...';
+}
+function loadDemo(btn){
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  mode='batch';
+  document.getElementById('intent').value='竞品定位分析';
+  document.getElementById('data-input').value=
+`Notion — 全能笔记与项目管理工具，定位知识工作者和创意团队，支持文档、数据库、看板多种形态，主打"all-in-one workspace"，个人免费，团队版约$8/人/月。
+Airtable — 介于电子表格与数据库之间的协作工具，面向运营和业务团队，强调低代码构建业务系统，定价$10起，企业客户为主。
+Obsidian — 本地优先的知识管理工具，面向重度个人用户和研究者，主打双向链接与知识图谱，个人完全免费，注重隐私和数据所有权。
+飞书文档 — 字节跳动旗下企业协作产品，主打国内中大型企业，深度集成视频会议、OKR、审批流，以免费策略快速获客，商业化靠增值服务。`;
+}
+
+async function getSuggestions(){
+  const apiKey = document.getElementById('api-key').value.trim();
+  const intent = document.getElementById('intent').value.trim();
+  if(!apiKey){showErr('请先输入 Claude API Key');return;}
+  if(!intent){showErr('请描述你的分析意图');return;}
+  const btn=document.getElementById('suggest-btn');
+  btn.disabled=true; btn.textContent='联想中...';
+  const prompt=`你是一位资深的数据分析专家和产品研究员。
+用户的分析意图是："${intent}"
+
+请联想8-12个有价值的标签维度，这些标签应该：
+1. 对这个分析意图真正有用
+2. 覆盖不同角度（功能、用户、商业、体验等）
+3. 可以用"是/否"或简短分类来回答
+
+同时推荐3-5个相关的学术理论框架或专业研究方向（如"Clayton Christensen颠覆性创新理论"、"Jobs-to-be-Done框架"）。
+
+只返回JSON，格式：
+{
+  "tags": [{"name":"标签名","desc":"判断标准（15字以内）"}],
+  "references": ["理论框架1","理论框架2","理论框架3"]
+}`;
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:1200,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await resp.json();
+    if(data.error){showErr('API错误：'+data.error.message);return;}
+    const raw=data.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(raw);
+    const box=document.getElementById('suggest-box');
+    const chips=document.getElementById('suggest-chips');
+    chips.innerHTML='';
+    parsed.tags.forEach(t=>{
+      const chip=document.createElement('div');
+      chip.className='suggest-chip';
+      chip.textContent=t.name;
+      chip.title=t.desc;
+      chip.onclick=()=>{
+        if(chip.classList.contains('added'))return;
+        addTag(t.name,t.desc);
+        chip.classList.add('added');
+        chip.textContent=t.name+' ✓';
+      };
+      chips.appendChild(chip);
+    });
+    if(parsed.references&&parsed.references.length){
+      const abox=document.getElementById('academic-box');
+      const achips=document.getElementById('academic-chips');
+      achips.innerHTML='';
+      parsed.references.forEach(r=>{
+        const chip=document.createElement('div');
+        chip.className='academic-chip';
+        chip.textContent=r;
+        chip.onclick=()=>{
+          const q=encodeURIComponent(r);
+          window.open('https://scholar.google.com/scholar?q='+q,'_blank');
+        };
+        achips.appendChild(chip);
+      });
+      abox.classList.add('show');
+    }
+    box.classList.add('show');
+  }catch(e){showErr('联想失败：'+e.message);}
+  btn.disabled=false; btn.textContent='✦ AI联想';
+}
+
+async function runAnalysis(){
+  const apiKey=document.getElementById('api-key').value.trim();
+  const text=document.getElementById('data-input').value.trim();
+  if(!apiKey){showErr('请输入 Claude API Key');return;}
+  if(!text){showErr('请输入需要分析的文本');return;}
+  const validTags=tags.filter(t=>t.name&&t.desc);
+  if(!validTags.length){showErr('请至少定义一个有效标签');return;}
+  const btn=document.getElementById('run-btn');
+  btn.disabled=true; btn.classList.add('loading');
+  btn.querySelector('.btn-txt').textContent='AI 识别中...';
+  document.getElementById('err-box').style.display='none';
+  document.getElementById('results-hint').style.display='none';
+  const items=mode==='batch'
+    ? text.split('\n').map(s=>s.trim()).filter(Boolean)
+    : [text];
+  lastResults=[];
+  const body=document.getElementById('results-body');
+  body.innerHTML='';
+  document.getElementById('summary-bar').innerHTML='';
+  const panel=document.getElementById('results-panel');
+  panel.classList.add('show');
+  document.getElementById('results-title').textContent=`识别结果 · ${items.length} 条`;
+  for(let idx=0;idx<items.length;idx++){
+    const item=items[idx];
+    const tagDefs=validTags.map(t=>`"${t.name}": {"判断标准":"${t.desc}"}`).join(',\n  ');
+    const prompt=`你是专业数据标注专家。请分析以下文本，对每个标签做判断。只返回JSON，不要有任何其他内容。
+
+文本：${item}
+
+标签：{ ${tagDefs} }
+
+返回格式：
+{"labels":{ ${validTags.map(t=>`"${t.name}":{"value":true或false,"confidence":0到1的数字,"reason":"依据（12字内）"}`).join(',')} }}`;
+    try{
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+        body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:600,messages:[{role:'user',content:prompt}]})
+      });
+      const data=await resp.json();
+      if(data.error){showErr('API错误：'+data.error.message);break;}
+      const raw=data.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
+      const parsed=JSON.parse(raw);
+      lastResults.push({text:item,labels:parsed.labels});
+      renderItem(idx,item,parsed.labels,validTags);
+    }catch(e){showErr(`第${idx+1}条失败：${e.message}`);}
+  }
+  renderSummary(validTags);
+  btn.disabled=false; btn.classList.remove('loading');
+  btn.querySelector('.btn-txt').textContent='重新识别';
+}
+
+function renderItem(idx,text,labels,validTags){
+  const body=document.getElementById('results-body');
+  const el=document.createElement('div');
+  el.className='result-item';
+  el.style.animationDelay=(idx*.06)+'s';
+  let tagsHtml='';
+  validTags.forEach(t=>{
+    const r=labels[t.name];
+    if(!r)return;
+    const conf=Math.round(r.confidence*100);
+    const color=r.confidence>=.7?'var(--coral)':'#f59e0b';
+    const isYes=r.value===true||r.value==='true';
+    const isHigh=r.confidence>=.7;
+    let badge=isYes&&isHigh?'<span class="badge b-yes">是</span>':
+              !isYes&&isHigh?'<span class="badge b-no">否</span>':
+              '<span class="badge b-review">待复核</span>';
+    tagsHtml+=`<div class="ri-tag-row">
+      <div class="ri-name">${t.name}</div>${badge}
+      <div class="conf-wrap">
+        <div class="conf-bar"><div class="conf-fill" style="width:${conf}%;background:${color}"></div></div>
+        <div class="conf-pct">${conf}%</div>
+      </div>
+      <div class="ri-reason">${r.reason||''}</div>
+    </div>`;
+  });
+  el.innerHTML=`
+    <div class="ri-head">
+      <div class="ri-idx">${idx+1}</div>
+      <div class="ri-text">${text}</div>
+    </div>
+    <div class="ri-body">${tagsHtml}</div>`;
+  body.appendChild(el);
+}
+
+function renderSummary(validTags){
+  if(!lastResults.length)return;
+  const bar=document.getElementById('summary-bar');
+  let yes=0,no=0,review=0;
+  lastResults.forEach(r=>{
+    validTags.forEach(t=>{
+      const lb=r.labels[t.name];
+      if(!lb)return;
+      const isYes=lb.value===true||lb.value==='true';
+      const isHigh=lb.confidence>=.7;
+      if(isHigh&&isYes)yes++;
+      else if(isHigh&&!isYes)no++;
+      else review++;
+    });
+  });
+  bar.innerHTML=`
+    <div class="sc sc-yes">是 · ${yes} 项</div>
+    <div class="sc sc-no">否 · ${no} 项</div>
+    <div class="sc sc-review">待复核 · ${review} 项</div>`;
+}
+
+function exportResults(fmt){
+  if(!lastResults.length)return;
+  if(fmt==='json'){
+    const blob=new Blob([JSON.stringify(lastResults,null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='taglens-results.json';
+    a.click();
+  } else {
+    const validTags=tags.filter(t=>t.name&&t.desc);
+    const header=['文本',...validTags.map(t=>t.name+'_结果'),...validTags.map(t=>t.name+'_置信度')].join(',');
+    const rows=lastResults.map(r=>{
+      const vals=validTags.map(t=>{
+        const lb=r.labels[t.name];
+        if(!lb)return '';
+        const isYes=lb.value===true||lb.value==='true';
+        return isYes?'是':'否';
+      });
+      const confs=validTags.map(t=>{
+        const lb=r.labels[t.name];
+        return lb?Math.round(lb.confidence*100)+'%':'';
+      });
+      return ['"'+r.text.replace(/"/g,'""')+'"',...vals,...confs].join(',');
+    });
+    const blob=new Blob([[header,...rows].join('\n')],{type:'text/csv;charset=utf-8;'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='taglens-results.csv';
+    a.click();
+  }
+}
+
+function showErr(msg){
+  const b=document.getElementById('err-box');
+  b.textContent=msg; b.style.display='block';
+  setTimeout(()=>b.style.display='none',4000);
+}
+
+renderTags();
+</script>
+</body>
+</html>
